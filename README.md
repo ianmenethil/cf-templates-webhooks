@@ -6,7 +6,7 @@
 
 Your own webhook receiver on Cloudflare Workers, with an admin panel only your team can open.
 
-Create an endpoint for each sender, such as Stripe or GitHub. Each endpoint gets its own address like `https://hooks.ianmenethil.com/hooks/k3J9vX2mQ7aLw0RZtB5nYc8dEfHgU1iOpS4xVzNyMrA`. The Worker checks the sender's signature, stores the webhook, and answers straight away.
+Create an endpoint for each sender, such as Stripe or GitHub. Each endpoint gets its own address like `https://hooks.example.com/hooks/k3J9vX2mQ7aLw0RZtB5nYc8dEfHgU1iOpS4xVzNyMrA`. The Worker checks the sender's signature, stores the webhook, and answers straight away.
 
 - **Admin panel.** Create endpoints, copy their URLs, and read every webhook that arrives: headers, body, size and how many times it was delivered. Search and filter them, and delete them, in light or dark mode. It lives at `/admin` behind [Cloudflare Access](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/), so only people you allow can sign in.
 - **Signature checks.** Each endpoint checks one format: [Standard Webhooks](https://github.com/standard-webhooks/standard-webhooks/blob/main/spec/standard-webhooks.md), [Stripe](https://docs.stripe.com/webhooks) or [GitHub](https://docs.github.com/en/webhooks/using-webhooks/validating-webhook-deliveries). A webhook with a wrong or missing signature is refused and not stored. Standard Webhooks and Stripe signatures must also be less than 5 minutes old (or 5 minutes ahead of the Worker's clock). An endpoint can also skip the check, and then only its secret URL protects it.
@@ -20,7 +20,7 @@ Built with [React](https://react.dev), [Vite](https://vite.dev), [shadcn/ui](htt
 
 ## Get started
 
-The example values below use a sample company, Menethil, with the site `ianmenethil.com`, the Worker domain `hooks.ianmenethil.com` and the admin `admin@ianmenethil.com`. Replace them with your own.
+The example values below use a sample company, Acme, with the site `example.com`, the Worker domain `hooks.example.com` and the admin `admin@example.com`. Replace them with your own.
 
 ### 1. Deploy
 
@@ -29,6 +29,8 @@ Click **Deploy to Cloudflare** above. Cloudflare copies this template into your 
 The template's `wrangler.jsonc` declares a D1 database binding called `DB`, named `webhooks`, with no database ID. Cloudflare's deploy button [provisions the resources](https://developers.cloudflare.com/workers/platform/deploy-buttons/) that the Wrangler configuration declares. The template's deploy script, `pnpm run deploy`, builds the admin panel, applies the SQL files in `migrations/` to the database, then deploys the Worker. The migration creates the `endpoints` and `webhooks` tables.
 
 The template has no secrets: `.dev.vars.example` lists none, so there is nothing to enter. Each sender's signing secret is typed into the admin panel later and stored in D1.
+
+The rate limiter's `namespace_id` in `wrangler.jsonc` (`1201`) is shared by every rate limiting binding in your Cloudflare account, so it must be unique there. If another Worker already uses `1201`, change it before you deploy.
 
 If the first deploy fails at the migration step, apply the migration by hand and deploy again:
 
@@ -42,20 +44,20 @@ In your copy of the repository, edit the `vars` in `wrangler.jsonc` and push the
 
 | Variable | Set it to | Example |
 | --- | --- | --- |
-| `BRAND_NAME` | Your company name, shown in the admin panel | `Menethil` |
+| `BRAND_NAME` | Your company name, shown in the admin panel | `Acme` |
 | `RETENTION_DAYS` | Days to keep a webhook after its latest delivery, a whole number above 0 | `30` |
 
 Any other value of `RETENTION_DAYS` means 30, so a typo cannot delete everything.
 
 ### 3. Give the Worker its own domain
 
-Add a [custom domain](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/) such as `hooks.ianmenethil.com` under the Worker's **Settings → Domains & Routes**. Senders post to this domain. Open the admin panel on it too: the endpoint URLs the panel shows are built from the address you opened it on, so opening it on a `workers.dev` address shows `workers.dev` URLs.
+Add a [custom domain](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/) such as `hooks.example.com` under the Worker's **Settings → Domains & Routes**. Senders post to this domain. Open the admin panel on it too: the endpoint URLs the panel shows are built from the address you opened it on, so opening it on a `workers.dev` address shows `workers.dev` URLs.
 
 ### 4. Protect the admin panel with Cloudflare Access
 
 1. Open [Cloudflare One](https://one.dash.cloudflare.com/) and go to **Access controls → Applications → Add an application → Self-hosted**.
-2. Add the destination `hooks.ianmenethil.com` with the path `admin`. Only `/admin` is protected; `/hooks` must stay public, because Stripe, GitHub and other senders cannot sign in.
-3. Add a policy that allows the people who should read webhooks, for example **Emails** `admin@ianmenethil.com` or **Emails ending in** `@ianmenethil.com`.
+2. Add the destination `hooks.example.com` with the path `admin`. Only `/admin` is protected; `/hooks` must stay public, because Stripe, GitHub and other senders cannot sign in.
+3. Add a policy that allows the people who should read webhooks, for example **Emails** `admin@example.com` or **Emails ending in** `@example.com`.
 4. Save, then copy the application's **Application Audience (AUD) Tag**.
 
 Do not use the Worker's one-click **Protect this Worker behind Access** setting. It protects every path, including `/hooks`, so every sender would be turned away.
@@ -66,21 +68,21 @@ Set two more `vars` in `wrangler.jsonc` and push the change, as in step 2:
 
 | Variable | Set it to | Example |
 | --- | --- | --- |
-| `ACCESS_TEAM_DOMAIN` | Your Zero Trust team domain | `https://menethil.cloudflareaccess.com` |
+| `ACCESS_TEAM_DOMAIN` | Your Zero Trust team domain | `https://your-team.cloudflareaccess.com` |
 | `ACCESS_AUD` | The AUD tag from step 4 | `4714c1358e65fe4b408ad6d432a5f878f08194bdb4752441fd56faefa9b2b6f2` |
 
 A trailing slash on the team domain is ignored. Until both are set, `/admin` answers `403` to everyone.
 
 ### 6. Create your first endpoint
 
-Open `https://hooks.ianmenethil.com/admin` and sign in with Access. Enter a name such as `test` (1 to 40 lower-case letters, numbers and hyphens), leave the signature format on **None**, and select **Create endpoint**. Copy the URL the panel shows.
+Open `https://hooks.example.com/admin` and sign in with Access. Enter a name such as `test` (1 to 40 lower-case letters, numbers and hyphens), leave the signature format on **None**, and select **Create endpoint**. Copy the URL the panel shows.
 
 ### 7. Send a test webhook
 
 Post to the endpoint's URL with `curl`. The `webhook-id` header is the event ID. This endpoint has no signature check, so it uses `webhook-id` the way a Standard Webhooks sender would.
 
 ```bash
-curl -X POST https://hooks.ianmenethil.com/hooks/k3J9vX2mQ7aLw0RZtB5nYc8dEfHgU1iOpS4xVzNyMrA \
+curl -X POST https://hooks.example.com/hooks/k3J9vX2mQ7aLw0RZtB5nYc8dEfHgU1iOpS4xVzNyMrA \
   -H "Content-Type: application/json" \
   -H "webhook-id: msg_test_1" \
   -d '{"hello":"world"}'
@@ -139,7 +141,7 @@ Senders send a webhook again when they get no answer, and may send the same even
 
 ## How the admin panel is secured
 
-- **Cloudflare Access signs people in.** The panel shows the email of the person signed in, for example `admin@ianmenethil.com`, and records it against each endpoint they create. It comes from the Access sign-in, not from your Cloudflare account.
+- **Cloudflare Access signs people in.** The panel shows the email of the person signed in, for example `admin@example.com`, and records it against each endpoint they create. It comes from the Access sign-in, not from your Cloudflare account.
 - **The Worker checks every admin request itself**, so the panel cannot be reached around Access, for example on the `workers.dev` address. The Worker runs first for every `/admin` request, including the panel's own page and files (`run_worker_first` in `wrangler.jsonc`). It accepts Cloudflare's [`ctx.access`](https://developers.cloudflare.com/workers/configuration/cloudflare-access/) when the runtime provides it (local development does; a deployed Worker with static assets does not) or verifies the [Access token](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/authorization-cookie/validating-json/) in `Cf-Access-Jwt-Assertion` against your team's public keys, which Cloudflare caches for five minutes. The token must be for `ACCESS_AUD` and issued by `ACCESS_TEAM_DOMAIN`.
 - **The admin API answers only the panel.** It sends no CORS headers, so browsers stop other sites from reading it or sending it JSON. Hono's [`csrf`](https://hono.dev/docs/middleware/builtin/csrf) middleware refuses form-style requests from other sites. Its answers carry `Cache-Control: no-store`.
 - **The panel's pages carry security headers** from Hono's [`secureHeaders`](https://hono.dev/docs/middleware/builtin/secure-headers), including a Content Security Policy that allows only its own script (inline styles are allowed for shadcn's toast and dialog), and `X-Frame-Options: DENY` so no other page can show the panel in a frame.
@@ -194,7 +196,7 @@ pnpm install
 cp .dev.vars.example .dev.vars
 ```
 
-Edit `.dev.vars`: uncomment the `ACCESS_TEAM_DOMAIN` and `ACCESS_AUD` lines so the admin panel opens locally. They match the signed-in user `admin@ianmenethil.com` that `access.dev` in `wrangler.jsonc` simulates. They are commented out in `.dev.vars.example` because Deploy to Cloudflare reads the [Worker secrets](https://developers.cloudflare.com/workers/platform/deploy-buttons/) from that file in [dotenv format](https://hexdocs.pm/dotenvy/dotenv-file-format.html), where a line starting with `#` is a comment and so is skipped. These two are `vars` in `wrangler.jsonc`, not secrets.
+Edit `.dev.vars`: uncomment the `ACCESS_TEAM_DOMAIN` and `ACCESS_AUD` lines so the admin panel opens locally. They match the signed-in user that `access.dev` in `wrangler.jsonc` simulates. They are commented out in `.dev.vars.example` because Deploy to Cloudflare reads the [Worker secrets](https://developers.cloudflare.com/workers/platform/deploy-buttons/) from that file in [dotenv format](https://hexdocs.pm/dotenvy/dotenv-file-format.html), where a line starting with `#` is a comment and so is skipped. These two are `vars` in `wrangler.jsonc`, not secrets.
 
 Then run `pnpm run dev` and open the address Vite prints, usually `http://localhost:5173/` (a different port if 5173 is busy). The root redirects to the panel at `/admin/`. To send a test webhook, create an endpoint in the panel and post to the URL it shows.
 
