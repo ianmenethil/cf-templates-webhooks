@@ -99,7 +99,7 @@
         "description": "How many days a webhook is kept after its latest delivery, for example `30`. A daily job deletes older ones."
       },
       "ACCESS_TEAM_DOMAIN": {
-        "description": "Your Cloudflare Access team domain, for example `https://menethil.cloudflareaccess.com`. The admin panel stays locked until this and `ACCESS_AUD` are set."
+        "description": "Your Cloudflare Access team domain, for example `https://your-team.cloudflareaccess.com`. The admin panel stays locked until this and `ACCESS_AUD` are set."
       },
       "ACCESS_AUD": {
         "description": "Application Audience (AUD) Tag of the Access application that protects `/admin`."
