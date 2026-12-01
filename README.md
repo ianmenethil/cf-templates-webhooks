@@ -254,4 +254,4 @@ eslint.config.js     ESLint rules: TypeScript, React hooks and TSDoc
 
 ## License
 
-[MIT](./LICENSE)
+Provided as is, without warranty of any kind, under the [MIT License](./LICENSE).
